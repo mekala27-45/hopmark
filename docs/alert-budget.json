@@ -1,0 +1,143 @@
+{
+  "source": "synthetic",
+  "validationSeeds": [
+    3001,
+    3050
+  ],
+  "testSeeds": [
+    4001,
+    4050
+  ],
+  "falsePageLimit": 100,
+  "testIncidents": 600,
+  "byStage": {
+    "dns": 146,
+    "tcp": 165,
+    "tls": 159,
+    "http": 130
+  },
+  "policies": {
+    "fixed": {
+      "gridSize": 79,
+      "eligible": 38,
+      "validation": {
+        "threshold": 415,
+        "tp": 124,
+        "fp": 97
+      },
+      "test": {
+        "tp": 128,
+        "fp": 73,
+        "fn": 472,
+        "precision": 0.6368159203980099,
+        "recall": 0.21333333333333335,
+        "delay": 3.59375,
+        "exceededLimit": false,
+        "detected": {
+          "dns": 28,
+          "tcp": 33,
+          "tls": 43,
+          "http": 24
+        }
+      }
+    },
+    "regional": {
+      "gridSize": 96,
+      "eligible": 61,
+      "validation": {
+        "threshold": 1.8,
+        "tp": 137,
+        "fp": 100
+      },
+      "test": {
+        "tp": 143,
+        "fp": 92,
+        "fn": 457,
+        "precision": 0.6085106382978723,
+        "recall": 0.23833333333333334,
+        "delay": 3.160839160839161,
+        "exceededLimit": false,
+        "detected": {
+          "dns": 38,
+          "tcp": 35,
+          "tls": 41,
+          "http": 29
+        }
+      }
+    },
+    "stage": {
+      "gridSize": 96,
+      "eligible": 12,
+      "validation": {
+        "threshold": 2.78,
+        "tp": 293,
+        "fp": 100
+      },
+      "test": {
+        "tp": 289,
+        "fp": 107,
+        "fn": 311,
+        "precision": 0.7297979797979798,
+        "recall": 0.4816666666666667,
+        "delay": 1.7854671280276817,
+        "exceededLimit": true,
+        "detected": {
+          "dns": 113,
+          "tcp": 89,
+          "tls": 71,
+          "http": 16
+        }
+      }
+    },
+    "model": {
+      "gridSize": 95,
+      "eligible": 47,
+      "validation": {
+        "threshold": 0.53,
+        "tp": 456,
+        "fp": 99
+      },
+      "test": {
+        "tp": 464,
+        "fp": 106,
+        "fn": 136,
+        "precision": 0.8140350877192982,
+        "recall": 0.7733333333333333,
+        "delay": 2.6293103448275863,
+        "exceededLimit": true,
+        "detected": {
+          "dns": 136,
+          "tcp": 134,
+          "tls": 125,
+          "http": 69
+        }
+      }
+    }
+  },
+  "comparedWithModel": {
+    "stage": {
+      "both": 287,
+      "modelOnly": 177,
+      "ruleOnly": 2,
+      "neither": 134,
+      "modelDelay": 1.951219512195122,
+      "ruleDelay": 1.7804878048780488
+    },
+    "regional": {
+      "both": 142,
+      "modelOnly": 322,
+      "ruleOnly": 1,
+      "neither": 135,
+      "modelDelay": 1.7816901408450705,
+      "ruleDelay": 3.147887323943662
+    },
+    "fixed": {
+      "both": 128,
+      "modelOnly": 336,
+      "ruleOnly": 0,
+      "neither": 136,
+      "modelDelay": 1.984375,
+      "ruleDelay": 3.59375
+    }
+  }
+}
