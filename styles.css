@@ -71,6 +71,8 @@ progress::-webkit-progress-bar { background: #edf1ef }
 progress::-webkit-progress-value { background: var(--teal); border-radius: 99px }
 progress::-moz-progress-bar { background: var(--teal); border-radius: 99px }
 #interpretation { margin: 21px 0; min-height: 39px }
+#outcome { margin: 0 0 16px; padding: 9px 12px; background: #f4f5f1; border-radius: 6px; font-size: 13px }
+#result { margin-top: 2px }
 .footnote { border-top: 1px solid var(--line); padding-top: 15px; margin-top: auto }
 .lower { grid-template-columns: minmax(0, 1.26fr) minmax(386px, 1fr); gap: 18px; margin-top: 18px }
 .lower .note { margin: 9px 0 12px }

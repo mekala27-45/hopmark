@@ -5,7 +5,7 @@ import { runReplay } from './engine.js';
 
 const assets = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'], ['/styles.css', 'styles.css'],
-  ...['ui', 'engine', 'telemetry', 'model'].map(name => ['/' + name + '.js', name + '.js'])
+  ...['ui', 'engine', 'telemetry', 'model', 'inspector'].map(name => ['/' + name + '.js', name + '.js'])
 ]);
 const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 
