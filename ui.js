@@ -1,12 +1,11 @@
 import { runReplay } from './engine.js';
+import { clock, describeMinute, matchedAlert } from './inspector.js';
 import { phases, warmup } from './telemetry.js';
 
 const byId = id => document.getElementById(id);
 const cursor = byId('cursor');
 const threshold = byId('threshold');
 const seed = byId('seed');
-const clock = minute => [Math.floor(minute / 60), minute % 60]
-  .map(value => String(value).padStart(2, '0')).join(':');
 const percent = x => x == null ? 'N/A' : (100 * x).toFixed(1) + '%';
 
 let replay, region, samples, incidents, activeSeed, activeThreshold;
@@ -96,9 +95,10 @@ function inspect(minute) {
   const row = samples[minute];
   const lost = row.total == null;
   const idle = lost || minute < warmup;
-  const decision = lost ? 'Missing' : idle ? 'Warmup' : row.alert ? 'Model alert' : 'No model alert';
+  const { decision, note, outcome } = describeMinute(row, replay.incidents, replay.events.model);
   const total = lost ? 'No probe' : row.total + ' ms';
-  cursor.setAttribute('aria-valuetext', [region, clock(minute), total, decision].join(', '));
+  cursor.setAttribute('aria-valuetext', [region, clock(minute), total, decision, note,
+    outcome && 'Final result. ' + outcome].filter(Boolean).join(', '));
   byId('previous').disabled = minute === 0;
   byId('next').disabled = minute === samples.length - 1;
   byId('clock').textContent = clock(minute) + ' UTC';
@@ -119,7 +119,9 @@ function inspect(minute) {
   const truth = row.truth ? row.truth.toUpperCase() + ' delay injected.' : 'No injected delay.';
   let detail = (row.phase || '').toUpperCase() + ' has the highest ratio to its warmup median.';
   if (idle) detail = lost ? 'This missing probe resets both streaks.' : 'Building the regional reference. Alerts are off.';
-  byId('interpretation').textContent = detail + ' ' + truth;
+  byId('interpretation').textContent = detail + ' ' + (note || truth);
+  byId('outcome').hidden = !outcome;
+  byId('result').textContent = outcome;
   for (const item of incidents) {
     const selected = region === item.region && minute >= item.start && minute <= item.end;
     item.button.setAttribute('aria-current', String(selected));
@@ -156,7 +158,7 @@ function showResults() {
   }));
 
   incidents = [...replay.incidents].sort((a, b) => a.start - b.start).map(item => {
-    const match = replay.events.model.find(e => e.region === item.region && e.truthStart === item.start);
+    const match = matchedAlert(item, replay.events.model);
     const button = element('button', '', 'incident');
     button.append(
       element('time', clock(item.start) + '–' + clock(item.end)),
