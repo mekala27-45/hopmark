@@ -1,0 +1,63 @@
+{
+  "source": "synthetic",
+  "firstSeed": 2001,
+  "lastSeed": 2050,
+  "incidents": 600,
+  "missingProbes": 810,
+  "metrics": {
+    "baseline": {
+      "tp": 306,
+      "fp": 369,
+      "fn": 294,
+      "precision": 0.4533333333333333,
+      "recall": 0.51,
+      "delay": 2.973856209150327
+    },
+    "regional": {
+      "tp": 365,
+      "fp": 446,
+      "fn": 235,
+      "precision": 0.45006165228113443,
+      "recall": 0.6083333333333333,
+      "delay": 2.4328767123287673
+    },
+    "model": {
+      "tp": 438,
+      "fp": 80,
+      "fn": 162,
+      "precision": 0.8455598455598455,
+      "recall": 0.73,
+      "delay": 2.6940639269406392
+    }
+  },
+  "paired": {
+    "both": 262,
+    "modelOnly": 176,
+    "fixedOnly": 44,
+    "neither": 118,
+    "modelMinutes": 702,
+    "fixedMinutes": 688
+  },
+  "modelByStage": {
+    "dns": {
+      "incidents": 144,
+      "detected": 135,
+      "phaseCorrect": 134
+    },
+    "tcp": {
+      "incidents": 146,
+      "detected": 113,
+      "phaseCorrect": 111
+    },
+    "tls": {
+      "incidents": 148,
+      "detected": 107,
+      "phaseCorrect": 103
+    },
+    "http": {
+      "incidents": 162,
+      "detected": 83,
+      "phaseCorrect": 79
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "hopmark",
+  "version": "1.0.0",
+  "description": "Replay regional latency incidents and compare alert policies on the same timeline.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "evaluate": "node evaluate.js",
+    "check": "node --check ui.js && node --test && node evaluate.js --check"
+  }
+}
