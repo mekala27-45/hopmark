@@ -6,6 +6,8 @@ In the Newark replay, HTTP alone took 241 ms. That is more than twice its usual 
 
 [Open the replay](https://mekala27-45.github.io/hopmark/) · [See the evaluation](results.json) · [Read the detector](model.js)
 
+**Follow-up experiment** · [How many incidents can each detector catch under the same false-alarm limit?](docs/alert-budget.md#results) On 600 fresh synthetic incidents, the model caught 464 and a rule that watched each stage separately caught 289. Both exceeded the limit on the test set.
+
 Try seed **42** at **65%**. Select the Newark HTTP incident starting at **00:48 UTC**. At 00:50 the model alerts and the fixed rule stays quiet. Next, look at the Singapore DNS delay at 00:39 that the model missed. Move the threshold to see which calls change and export the full replay as CSV.
 
 All traces are synthetic. The dashboard runs locally in the browser. It sends no probes and requires no credentials.
@@ -25,6 +27,7 @@ Open [the dashboard](http://127.0.0.1:4173/) or request [the same replay as JSON
 ```sh
 npm run check     # test behavior and reproduce the saved results
 npm run evaluate  # print the full comparison including misses by stage
+npm run budget    # select cutoffs on validation replays and score a separate test set
 ```
 
 ## What the experiment found
@@ -50,7 +53,7 @@ HTTP was the weakest stage. The model caught 83 of 162 HTTP incidents versus 135
 
 Training uses an L2-regularized logistic model fit on the observed minutes of seeds 10001 through 10020. Evaluation uses seeds 2001 through 2050. The demo defaults to seed 42. The tests check label independence, prefix invariance, missing probes, regional isolation, duplicate pages and API behavior.
 
-The simulator supplies both training and evaluation distributions. These results cannot establish real outage rates, production precision or causal attribution. The thresholds are illustrative operating points. A fair deployment study would tune each policy on separate validation data for the same alert budget, then test on unseen traffic.
+The simulator supplies both training and evaluation distributions. These results cannot establish real outage rates, production precision or causal attribution. The dashboard keeps the original illustrative thresholds. The [separate threshold study](docs/alert-budget.md) uses unseen simulation seeds. Testing on independent real traffic remains open.
 
 ## Background
 
