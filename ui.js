@@ -1,6 +1,7 @@
 import { runReplay } from './engine.js';
-import { clock, describeMinute, matchedAlert } from './inspector.js';
 import { phases, warmup } from './telemetry.js';
+import { describeMinute } from './inspector.js';
+import { incidentLog, filterLog, contains, adjacent, bounds, clock } from './scope.js?v=incident-result';
 
 const byId = id => document.getElementById(id);
 const cursor = byId('cursor');
@@ -17,6 +18,10 @@ function element(tag, text, className = '') {
   return node;
 }
 
+let windowRange;
+let zoom = false;
+let visible = [];
+
 function drawChart() {
   if (!samples) return;
   const trace = byId('trace');
@@ -32,65 +37,97 @@ function drawChart() {
     if (text != null) mark.textContent = text;
     trace.append(mark);
   }
-  const step = (right - left) / (samples.length - 1);
-  const x = minute => left + minute * step;
-  const maximum = Math.ceil(Math.max(330, ...samples.map(r => r.total)) / 100) * 100;
-  const y = total => 151 - 135 * total / maximum;
-  const risk = score => 241 - score * 46;
-  const axis = (height, label) => {
-    draw('line', { x1: left, x2: right, y1: height, y2: height, stroke: '#dee5e1' });
-    draw('text', { x: left - 8, y: height + 4, fill: 'currentColor', 'text-anchor': 'end' }, label);
-  };
-  for (const item of incidents.filter(i => i.region === region)) {
-    draw('rect', { x: x(item.start) - step / 2, y: 12, width: (item.end - item.start + 1) * step,
-      height: 140, fill: '#ffe7d3' });
+  const {start, end} = windowRange;
+  const rows = samples.slice(start, end + 1);
+  const step = (right - left) / (end - start);
+  const x = minute => left + (minute - start) * step;
+  const ceiling = Math.ceil(Math.max(330, ...samples.map(r => r.total)) / 100) * 100;
+  const y = total => 156 - 126 * total / ceiling;
+  const risk = score => 257 - score * 58;
+  function label(x, y, text, color = '#94aabe', align = 'start') {
+    draw('text', { x, y, fill: color, 'text-anchor': align }, text);
   }
-  for (const row of samples.filter(r => r.total == null)) {
-    draw('rect', { x: x(row.minute) - step / 2, width: Math.max(2, step), y: 12, height: 140, fill: '#dadfdf' });
+  function segment(x1, y1, x2, y2, stroke, dash) {
+    draw('line', { x1, y1, x2, y2, stroke, 'stroke-dasharray': dash ?? 'none' });
+  }
+  function band(from, to, top, height, fill) {
+    const min = Math.max(left, x(from) - step / 2);
+    const max = Math.min(right, x(to) + step / 2);
+    if (min < max) draw('rect', { x: min, y: top, width: Math.max(1.5, max - min), height, fill });
+  }
+  for (const item of incidents.filter(i => i.region === region)) {
+    band(item.start, item.end, 30, 126, '#412f24');
+    band(item.start, item.end, 199, 58, '#412f24');
+  }
+  for (const r of rows) {
+    if (r.total === null) {
+      band(r.minute, r.minute, 30, 126, '#485569');
+      band(r.minute, r.minute, 199, 58, '#485569');
+    }
+  }
+  for (let minute = start; minute < end; minute += zoom ? 5 : 15) {
+    segment(x(minute), 30, x(minute), 156, '#273449');
+    segment(x(minute), 199, x(minute), 257, '#273449');
   }
   for (let i = 0; i <= 4; i++) {
-    const value = maximum * i / 4;
-    axis(y(value), i === 4 ? value + 'ms' : value);
+    const value = ceiling * i / 4;
+    segment(left, y(value), right, y(value), '#273449');
+    label(left - 7, y(value) + 4, value, undefined, 'end');
   }
-  axis(risk(0), '0%');
-  axis(risk(1), '100%');
+  for (const n of [0, 1]) {
+    segment(left, risk(n), right, risk(n), '#273449');
+    label(left - 7, risk(n) + 4, n * 100 + '%', undefined, 'end');
+  }
+  const cyan = '#52eee1', orange = '#ffae6b', violet = '#b6acff';
+  label(left, 15, 'REQUEST / ms', cyan);
+  label(right, 15, 'RULE 330 ms', orange, 'end');
+  label(left, 184, 'RISK / %', violet);
+  label(right, 184, 'CUTOFF ' + Math.round(activeThreshold * 100) + '%', orange, 'end');
+  for (const h of [risk(activeThreshold), y(330)]) segment(left, h, right, h, orange, '5 4');
 
   function line(key, project, color) {
     let d = '';
-    let start = true;
-    for (const row of samples) {
+    let move = true;
+    for (const row of rows) {
       const value = row[key];
       if (value == null) {
-        start = true;
+        move = true;
       } else {
-        d += (start ? 'M' : 'L') + x(row.minute).toFixed(2) + ',' + project(value).toFixed(2);
-        start = false;
+        d += (move ? 'M' : 'L') + x(row.minute).toFixed(2) + ',' + project(value).toFixed(2);
+        move = false;
       }
     }
     draw('path', { d, fill: 'none', stroke: color, 'stroke-width': 1.8, 'stroke-linejoin': 'round' });
   }
-  line('total', y, '#087464');
-  line('score', risk, '#4c639d');
-  draw('text', { x: left, y: 178, fill: '#40588f' }, 'Model score');
-  draw('text', { x: right, y: 178, 'text-anchor': 'end', fill: '#994422' },
-    'Cutoff ' + Math.round(activeThreshold * 100) + '%');
-  const cutoff = risk(activeThreshold);
-  draw('line', { x1: left, x2: right, y1: cutoff, y2: cutoff, stroke: '#af552f', 'stroke-dasharray': '4 4' });
-  for (const minute of [0, 60, 120, 180, 239]) {
-    draw('text', { x: x(minute), y: 263, 'text-anchor': 'middle', fill: 'currentColor' }, clock(minute));
+  line('total', y, cyan);
+  line('score', risk, violet);
+  for (const [key, name, top] of [['model', 'ML', 276], ['baseline', '330', 295]]) {
+    label(left - 7, top + 10, name, undefined, 'end');
+    band(start, end, top, 10, '#1d2a3b');
+    for (const e of replay.events[key]) {
+      if (e.region === region) band(e.start, e.end, top, 10, '#f4c264');
+    }
+  }
+  const ticks = right - left < 330 ? 2 : 4;
+  for (let i = 0; i <= ticks; i++) {
+    const minute = i === ticks ? end : start + (end - start + 1) * i / ticks;
+    segment(x(minute), 308, x(minute), 313, '#7892a7');
+    label(x(minute), 328, clock(minute), undefined, i === 0 ? 'start' : i === ticks ? 'end' : 'middle');
   }
   const sample = samples[cursor.valueAsNumber];
   const at = x(sample.minute);
-  draw('line', { x1: at, x2: at, y1: 10, y2: 152, stroke: '#133c32' });
-  draw('line', { x1: at, x2: at, y1: 192, y2: 242, stroke: '#133c32' });
-  if (sample.total != null) {
-    for (const height of [y(sample.total), risk(sample.score)]) {
-      draw('circle', { cx: at, cy: height, r: 4.5, fill: '#133c32', stroke: 'white', 'stroke-width': 2 });
-    }
+  for (const [a,b] of [[25,161],[194,309]]) segment(at,a,at,b,'#f9fbff');
+  for (const [value, project] of [[sample.total, y], [sample.score, risk]]) {
+    if (value != null) draw('circle', {cx:at, cy:project(value), r:4, fill:'#07111d', stroke:'#fff', 'stroke-width':2});
   }
 }
 
-function inspect(minute) {
+function inspect(minute, center = false) {
+  if (center || !windowRange || minute < windowRange.start || minute > windowRange.end) {
+    windowRange = bounds(minute, samples.length, zoom);
+    cursor.min = windowRange.start;
+    cursor.max = windowRange.end;
+  }
   cursor.valueAsNumber = minute;
   const row = samples[minute];
   const lost = row.total == null;
@@ -101,11 +138,13 @@ function inspect(minute) {
     outcome && 'Final result. ' + outcome].filter(Boolean).join(', '));
   byId('previous').disabled = minute === 0;
   byId('next').disabled = minute === samples.length - 1;
+  byId('site').textContent = region;
   byId('clock').textContent = clock(minute) + ' UTC';
   byId('total').textContent = total;
   byId('decision').className = idle ? 'idle' : row.alert ? 'alert' : '';
   byId('decision').textContent = decision;
   byId('probability').textContent = lost ? 'No score' : percent(row.score) + ' score';
+  byId('fixed').className = !idle && row.baseline ? 'alert' : '';
   byId('fixed').textContent = idle ? 'Inactive' : row.baseline ? 'Alert' : 'No alert';
   byId('phases').replaceChildren(...phases.map(key => {
     const container = element('div', '', 'phase');
@@ -122,9 +161,9 @@ function inspect(minute) {
   byId('interpretation').textContent = detail + ' ' + (note || truth);
   byId('outcome').hidden = !outcome;
   byId('result').textContent = outcome;
-  for (const item of incidents) {
-    const selected = region === item.region && minute >= item.start && minute <= item.end;
-    item.button.setAttribute('aria-current', String(selected));
+  byId('announcement').textContent = cursor.getAttribute('aria-valuetext') + ', fixed rule ' + byId('fixed').textContent;
+  for (const item of visible) {
+    item.button.setAttribute('aria-current', String(contains(item, region, minute)));
   }
   drawChart();
 }
@@ -135,7 +174,7 @@ function selectRegion(name, minute) {
   for (const button of byId('region').children) {
     button.setAttribute('aria-pressed', String(button.textContent === region));
   }
-  inspect(minute);
+  inspect(minute, true);
 }
 
 function showResults() {
@@ -157,22 +196,44 @@ function showResults() {
     return tr;
   }));
 
-  incidents = [...replay.incidents].sort((a, b) => a.start - b.start).map(item => {
-    const match = matchedAlert(item, replay.events.model);
-    const button = element('button', '', 'incident');
+  incidents = incidentLog(replay);
+  showLog();
+}
+
+function jump(item) {
+  if (!item) return;
+  selectRegion(item.region, item.jump);
+  cursor.focus({preventScroll:true});
+  byId('chart').scrollIntoView({ block: 'nearest' });
+}
+
+function stepEvent(direction) {
+  jump(adjacent(visible, region, cursor.valueAsNumber, direction));
+}
+
+function showLog() {
+  visible = filterLog(incidents, byId('filter').value);
+  byId('count').textContent = visible.length + ' / ' + incidents.length;
+  byId('back').disabled = byId('forward').disabled = !visible.length;
+  const buttons = visible.map(item => {
+    const button = element('button', '', 'log-row incident');
+    const timing = event => event ? '+' + event.delay : 'Missed';
     button.append(
       element('time', clock(item.start) + '–' + clock(item.end)),
       element('b', item.region),
       element('small', item.phase.toUpperCase()),
-      element('span', match ? 'Alert +' + match.delay + ' min' : 'Missed', match ? 'status' : 'status miss'),
+      element('span', timing(item.model), item.model ? 'hit' : 'miss'),
+      element('span', timing(item.fixed), item.fixed ? 'hit' : 'miss')
     );
-    button.addEventListener('click', () => {
-      selectRegion(item.region, match?.start ?? item.start);
-      byId('chart').scrollIntoView({ block: 'nearest' });
-    });
-    return { ...item, button, match };
+    button.setAttribute('aria-label', [
+      item.region, item.phase.toUpperCase(), clock(item.start) + ' UTC',
+      'Model ' + timing(item.model), 'Fixed ' + timing(item.fixed)
+    ].join(', '));
+    button.addEventListener('click', () => jump(item));
+    item.button = button;
+    return button;
   });
-  byId('incidents').replaceChildren(...incidents.map(item => item.button));
+  byId('incidents').replaceChildren(...(buttons.length ? buttons : [element('p', 'No incidents match this filter.')]));
 }
 
 function refresh() {
@@ -193,8 +254,9 @@ function refresh() {
   }
   showResults();
   if (reset) {
-    const first = replay.events.model.find(event => event.truthStart != null) ?? incidents[0];
-    selectRegion(first.region, first.start);
+    const pool = visible.length ? visible : incidents;
+    const first = pool.find(item => item.model && !item.fixed) ?? pool[0];
+    selectRegion(first.region, first.jump);
   } else {
     selectRegion(region, cursor.valueAsNumber);
   }
@@ -213,6 +275,25 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+byId('filter').addEventListener('change', () => {
+  showLog();
+  inspect(cursor.valueAsNumber);
+});
+byId('zoom').addEventListener('click', () => {
+  zoom = !zoom;
+  byId('zoom').setAttribute('aria-pressed', String(zoom));
+  byId('zoom').textContent = zoom ? 'Show 4h' : 'Zoom 1h';
+  inspect(cursor.valueAsNumber, true);
+});
+byId('back').addEventListener('click', () => stepEvent(-1));
+byId('forward').addEventListener('click', () => stepEvent(1));
+cursor.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === '[' || event.key === ']') {
+    event.preventDefault();
+    stepEvent(event.key === '[' ? -1 : 1);
+  }
+});
 byId('previous').addEventListener('click', () => inspect(cursor.valueAsNumber - 1));
 byId('next').addEventListener('click', () => inspect(cursor.valueAsNumber + 1));
 byId('download').addEventListener('click', download);

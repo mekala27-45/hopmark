@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { incidentLog, filterLog, clock } from '../scope.js';
 import { runReplay } from '../engine.js';
 import { describeMinute, matchedAlert } from '../inspector.js';
 
@@ -65,4 +66,25 @@ test('normal detection, warmup and missing observations retain distinct states',
   const gap = replayAt(42, 0.65, 'Singapore')(195);
   assert.equal(gap.decision, 'Missing');
   assert.match(gap.outcome, /TCP delay missed/);
+});
+
+test('inspector and filtered log agree at each jump, including an earlier alert', () => {
+  for (const seed of [42, 50, 72]) {
+    const replay = runReplay({ seed });
+    const log = incidentLog(replay);
+    const missed = filterLog(log, 'missed');
+    for (const incident of log) {
+      const row = replay.rows.find(r => r.region === incident.region && r.minute === incident.jump);
+      const view = describeMinute(row, replay.incidents, replay.events.model);
+      if (missed.includes(incident)) {
+        assert.match(view.outcome, /missed/);
+      } else {
+        assert.ok(view.outcome.includes('detected at ' + clock(incident.jump)));
+      }
+      if (seed === 72 && row.region === 'Singapore' && row.minute === 208) {
+        assert.ok(missed.includes(incident));
+        assert.equal(view.decision, 'Earlier alert');
+      }
+    }
+  }
 });
