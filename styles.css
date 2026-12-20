@@ -86,6 +86,9 @@ progress::-webkit-progress-bar { background: #2e4056 }
 progress::-webkit-progress-value { background: var(--ice) }
 progress::-moz-progress-bar { background: var(--ice) }
 #interpretation { padding-top: 15px; font-size: .88rem }
+#outcome { margin-top: 12px; padding: 9px 12px; background: #10283b; border-inline-start: 3px solid var(--ice) }
+#outcome .meta { color: var(--ice) }
+#result { margin-top: 3px; font-size: .88rem; color: #e0ecf7 }
 .lower { margin-top: 32px }
 #log { padding-right: 30px; scroll-margin-top: 15px }
 .count { letter-spacing: 0; margin-left: 6px }

@@ -1,7 +1,7 @@
 import { runReplay } from './engine.js';
 import { phases, warmup } from './telemetry.js';
-
-import { incidentLog, filterLog, contains, adjacent, bounds, clock } from './scope.js';
+import { describeMinute } from './inspector.js';
+import { incidentLog, filterLog, contains, adjacent, bounds, clock } from './scope.js?v=incident-result';
 
 const byId = id => document.getElementById(id);
 const cursor = byId('cursor');
@@ -132,9 +132,10 @@ function inspect(minute, center = false) {
   const row = samples[minute];
   const lost = row.total == null;
   const idle = lost || minute < warmup;
-  const decision = lost ? 'Missing' : idle ? 'Warmup' : row.alert ? 'Model alert' : 'No model alert';
+  const { decision, note, outcome } = describeMinute(row, replay.incidents, replay.events.model);
   const total = lost ? 'No probe' : row.total + ' ms';
-  cursor.setAttribute('aria-valuetext', [region, clock(minute), total, decision].join(', '));
+  cursor.setAttribute('aria-valuetext', [region, clock(minute), total, decision, note,
+    outcome && 'Final result. ' + outcome].filter(Boolean).join(', '));
   byId('previous').disabled = minute === 0;
   byId('next').disabled = minute === samples.length - 1;
   byId('site').textContent = region;
@@ -157,7 +158,9 @@ function inspect(minute, center = false) {
   const truth = row.truth ? row.truth.toUpperCase() + ' delay injected.' : 'No injected delay.';
   let detail = (row.phase || '').toUpperCase() + ' has the highest ratio to its warmup median.';
   if (idle) detail = lost ? 'This missing probe resets both streaks.' : 'Building the regional reference. Alerts are off.';
-  byId('interpretation').textContent = detail + ' ' + truth;
+  byId('interpretation').textContent = detail + ' ' + (note || truth);
+  byId('outcome').hidden = !outcome;
+  byId('result').textContent = outcome;
   byId('announcement').textContent = cursor.getAttribute('aria-valuetext') + ', fixed rule ' + byId('fixed').textContent;
   for (const item of visible) {
     item.button.setAttribute('aria-current', String(contains(item, region, minute)));

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07111d">
   <title>Hopmark · Network incident replay</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./ui.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=incident-result">
+  <script type="module" src="./ui.js?v=incident-result"></script>
 </head>
 <body>
   <header>
@@ -75,6 +75,10 @@
         <div class="decision row"><span>Fixed · 330 ms</span><b id="fixed"></b></div>
         <div id="phases"></div>
         <p id="interpretation"></p>
+        <div id="outcome" hidden>
+          <strong class="meta">Final incident result</strong>
+          <p id="result"></p>
+        </div>
         <p id="announcement" class="sr" role="status"></p>
       </aside>
     </div>
