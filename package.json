@@ -9,6 +9,7 @@
     "start": "node server.js",
     "test": "node --test",
     "evaluate": "node evaluate.js",
-    "check": "node --check ui.js && node --test && node evaluate.js --check"
+    "budget": "node run-budget.js",
+    "check": "node --check ui.js && node --test && node evaluate.js --check && node run-budget.js --check"
   }
 }
