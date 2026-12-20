@@ -4,7 +4,7 @@
 
 In the Newark replay, HTTP alone took 241 ms. That is more than twice its usual time. The other stages were fast enough to hide the slowdown from the total latency rule.
 
-[Open the replay](https://mekala27-45.github.io/hopmark/) · [See the evaluation](results.json) · [Read the detector](model.js)
+[Open the replay](https://mekala27-45.github.io/hopmark/) · [Compare four detectors](https://mekala27-45.github.io/hopmark/compare.html) · [See the evaluation](results.json) · [Read the detector](model.js)
 
 **Follow-up experiment** · [How many incidents can each detector catch under the same false-alarm limit?](docs/alert-budget.md#results) On 600 fresh synthetic incidents, the model caught 464 and a rule that watched each stage separately caught 289. Both exceeded the limit on the test set.
 

@@ -12,7 +12,8 @@ test('API and browser engine agree, invalid requests cannot select files or trai
   const response = await get('/api/replay?seed=48&threshold=0.7');
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), runReplay({seed:48, threshold:0.7}));
-  for (const path of ['/', '/ui.js', '/styles.css', '/model.js', '/engine.js', '/telemetry.js', '/inspector.js']) {
+  for (const path of ['/', '/ui.js', '/styles.css', '/model.js', '/engine.js', '/telemetry.js', '/inspector.js',
+    '/compare.html', '/compare.css', '/compare.js', '/docs/alert-budget.json']) {
     const asset = await get(path);
     assert.equal(asset.status, 200, path);
     assert.ok((await asset.text()).length > 100);

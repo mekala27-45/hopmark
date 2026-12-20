@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111d">
+  <title>Which alerts are worth a page? · Hopmark</title>
+  <link rel="stylesheet" href="./compare.css">
+  <script type="module" src="./compare.js"></script>
+</head>
+<body>
+  <header><a href="./">← Hopmark replay</a><span>Detector study / Synthetic data</span></header>
+  <main>
+    <h1>Which alerts are worth a page?</h1>
+    <p class="lede">I gave each detector the same limit of 100 false alerts across 50 validation runs. Then I froze its threshold and tested it on 50 new runs.</p>
+    <p role="status" id="loading">Loading the recorded comparison…</p>
+    <noscript>This comparison needs JavaScript. The recorded results are linked below.</noscript>
+    <div id="study" hidden>
+      <fieldset>
+        <legend>Compare the model with</legend>
+        <div id="controls">
+          <button type="button" data-rule="stage" aria-pressed="true">Stage by stage</button>
+          <button type="button" data-rule="regional" aria-pressed="false">Regional baseline</button>
+          <button type="button" data-rule="fixed" aria-pressed="false">Fixed latency</button>
+        </div>
+      </fieldset>
+      <p id="threshold"></p>
+      <div id="results">
+        <section aria-labelledby="plot-title">
+          <h2 id="plot-title">Who caught each incident?</h2>
+          <p>Each mark represents one incident. Marks are grouped by outcome.</p>
+          <div id="marks" aria-hidden="true"></div>
+          <dl id="key"></dl>
+        </section>
+        <section aria-labelledby="scores-title">
+          <h2 id="scores-title">Same incidents, different calls</h2>
+          <table>
+            <thead><tr><th scope="col">Measure</th><th scope="col">Model</th><th scope="col" id="rule">Rule</th></tr></thead>
+            <tbody id="values"></tbody>
+          </table>
+          <p>Shared delay is the mean time to alert, in minutes, on incidents both detectors caught. An unmatched alert counts as false.</p>
+        </section>
+      </div>
+      <p id="finding" aria-live="polite" aria-atomic="true"></p>
+      <h2>Where did they miss?</h2>
+      <p>Missed incidents out of all injected delays at each network stage.</p>
+      <ul id="stages"></ul>
+    </div>
+  </main>
+  <footer>
+    <p>The four-hour replay uses its own settings. Changing the replay never changes these results.</p>
+    <a href="./docs/alert-budget.json">Raw results</a>
+    <a href="https://github.com/mekala27-45/hopmark/blob/main/docs/alert-budget.md">Protocol and reproduction steps ↗</a>
+  </footer>
+</body>
+</html>
