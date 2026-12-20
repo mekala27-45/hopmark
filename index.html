@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f5f1">
+  <meta name="theme-color" content="#07111d">
   <title>Hopmark · Network incident replay</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./ui.js"></script>
@@ -12,98 +12,103 @@
   <header>
     <div class="wrap row">
       <div class="brand">
-        <svg width="33" height="33" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <rect width="36" height="36" rx="10" fill="#113e37"/>
-          <path d="M5 20h6l4-10 6 16 4-10h6" stroke="#acedd4" stroke-width="3" stroke-linejoin="round"/>
-        </svg>
-        Hopmark
+        <svg width="42" height="34" viewBox="0 0 42 34" fill="none" aria-hidden="true">
+          <path d="M1 17h9l5-12 8 24 6-16 2 4h10" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="39" cy="17" r="3" fill="#ffab63"/>
+        </svg>Hopmark
       </div>
-      <div class="row">
-        <span class="tag">Synthetic data</span>
-        <button id="download">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <path d="M8 1v9M4 6l4 4 4-4M2 10v4h12v-4"/>
-          </svg>
-          Export CSV
-        </button>
-      </div>
+      <span class="tag">Synthetic replay</span>
+      <a href="#log" class="jump">Incident log ↓</a>
+      <button id="download">Export CSV ↓</button>
     </div>
   </header>
   <main class="wrap">
-    <section class="hero row">
+    <div class="intro row">
       <div>
-        <h1>Incident replay</h1>
-        <p>Compare two alert policies on four hours of simulated network traffic.</p>
+        <h1>Network incident replay</h1>
+        <p>Find the slowdowns a 330 ms rule misses. Compare the same four hours across three regions.</p>
       </div>
       <div class="settings row">
-        <label for="seed">Seed
+        <label>Seed
           <input id="seed" type="number" min="1" max="9999" value="42" required>
         </label>
-        <label class="slider" for="threshold">
+        <label class="slider">
           <span class="row">Model threshold <output id="cutoff" for="threshold">65%</output></span>
           <input id="threshold" type="range" min="5" max="95" value="65">
         </label>
       </div>
-    </section>
-    <noscript>Enable JavaScript to run the replay in this browser.</noscript>
-    <section class="panel primary split">
-      <div class="plot">
-        <div class="plot-head row">
-          <h2>Request time</h2>
+    </div>
+    <noscript>Enable JavaScript to replay the probes.</noscript>
+    <div class="bench">
+      <section class="plot" aria-label="Regional scope">
+        <div class="toolbar row">
           <div id="region" role="group" aria-label="Probe region"></div>
-        </div>
-        <div class="legend">
-          <span>Latency</span><span>Injected incident</span><span>Missing probe</span>
+          <button id="zoom" aria-pressed="false" aria-label="One-hour zoom">Zoom 1h</button>
         </div>
         <div id="chart">
           <svg id="trace" aria-hidden="true"></svg>
-          <input type="range" min="0" max="239" id="cursor" aria-label="Inspect a minute of the replay" step="1">
+          <input type="range" min="0" max="239" id="cursor" aria-label="Inspect a minute of the replay" aria-describedby="guide" step="1">
         </div>
-        <p class="note">Select a minute on the chart or use the arrow keys to inspect each request.</p>
-      </div>
-      <aside>
+        <div class="legend">
+          <span>Injected delay</span><span>Missing probe</span><span>Alert active</span>
+        </div>
+        <div class="transport row">
+          <button id="back" aria-label="Previous incident">‹ Incident</button>
+          <p id="guide">Drag to inspect. Use ← → for minutes or [ ] for incidents.</p>
+          <button id="forward" aria-label="Next incident">Incident ›</button>
+        </div>
+      </section>
+      <aside aria-label="Probe detail">
         <div class="row">
-          <h2>Probe detail</h2>
+          <h2 id="site"></h2>
           <div class="stepper row">
-            <button id="previous" aria-label="Previous minute">‹</button>
+            <button id="previous" aria-label="Previous minute">−</button>
             <span id="clock"></span>
-            <button id="next" aria-label="Next minute">›</button>
+            <button id="next" aria-label="Next minute">+</button>
           </div>
         </div>
-        <div class="reading row">
+        <div class="reading">
+          <span class="meta">Request time</span>
           <strong id="total"></strong>
-          <div><span id="decision"></span><div id="probability"></div></div>
         </div>
+        <div class="decision row"><span>Model · <span id="probability"></span></span><b id="decision"></b></div>
+        <div class="decision row"><span>Fixed · 330 ms</span><b id="fixed"></b></div>
         <div id="phases"></div>
         <p id="interpretation"></p>
-        <div class="footnote row"><span>Fixed rule · 330 ms</span><b id="fixed"></b></div>
+        <p id="announcement" class="sr" role="status"></p>
       </aside>
-    </section>
-    <div class="lower split">
-      <section class="panel">
+    </div>
+    <div class="lower">
+      <section id="log">
         <div class="row">
-          <h2>Injected incidents</h2>
-          <span class="meta">All regions · UTC</span>
+          <h2>Incident log <span class="count" id="count"></span></h2>
+          <label><span class="sr">Filter incidents</span>
+            <select id="filter">
+              <option value="all">All incidents</option>
+              <option value="different">Policies disagree</option>
+              <option value="missed">Model missed</option>
+            </select>
+          </label>
         </div>
-        <p class="note">Select an incident to jump to its first model alert or, if missed, its start.</p>
+        <p>Jump to the first model alert or the start of a missed incident. Delays are in minutes.</p>
+        <div class="log-row headings" aria-hidden="true"><span>UTC</span><span>Region</span><span>Stage</span><span>Model</span><span>Fixed</span></div>
         <div id="incidents"></div>
       </section>
-      <section class="panel">
-        <div class="row">
-          <h2>Detection results</h2>
-          <span class="meta">All regions</span>
-        </div>
+      <section class="metrics">
+        <h2>Detection results</h2>
+        <p>All regions and incidents, independent of the log filter.</p>
         <table>
           <thead><tr><th scope="col">Event metric</th><th scope="col">Model</th><th scope="col">330 ms rule</th></tr></thead>
           <tbody id="metrics"></tbody>
         </table>
-        <p class="note">Counts use alert starts. Each incident can match one alert starting within its window. Delay averages matched incidents only.</p>
+        <p>Only the first alert starting within an incident counts as a hit. Delay averages matched incidents only.</p>
+        <a href="./results.json">50-seed benchmark ↗</a>
       </section>
     </div>
     <footer>
       <strong>How the replay works</strong>
-      <p>A seeded simulation generates one probe per region per minute. The first 30 minutes establish normal timings with alerts off. Logistic regression scores the risk of a slowdown. The fixed rule checks whether the request took at least 330 ms. Both require two consecutive qualifying minutes. A missing probe resets the streak. The CSV includes all regions and the injected labels.</p>
-      <p>Ajay Mekala · Hopmark · Simulation only, no live network checks</p>
+      <p>The simulator generates a probe each minute in every region. The first 30 minutes establish normal timings with alerts off. Logistic regression scores slowdown risk. The fixed rule checks a 330 ms threshold. Each policy requires two consecutive qualifying minutes. A missing probe resets both streaks. The CSV includes every region and injected label.</p>
+      <p>Ajay Mekala · Simulation only · No live probes</p>
     </footer>
   </main>
 </body>

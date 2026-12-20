@@ -8,6 +8,8 @@ In the Newark replay, HTTP alone took 241 ms. That is more than twice its usual 
 
 Try seed **42** at **65%**. Select the Newark HTTP incident starting at **00:48 UTC**. At 00:50 the model alerts and the fixed rule stays quiet. Next, look at the Singapore DNS delay at 00:39 that the model missed. Move the threshold to see which calls change and export the full replay as CSV.
 
+Use the two alert lanes below the traces to compare active model (ML) and fixed (330) alerts. Drag the cursor or use the left and right arrows. **Zoom 1h** centers a one-hour window near the selected minute. In the incident log, choose **Policies disagree** to find events caught by only one policy. Focus the chart and press **[** or **]** to move through that selection across all regions. The filter leaves scores and exports unchanged.
+
 All traces are synthetic. The dashboard runs locally in the browser. It sends no probes and requires no credentials.
 
 ## Run it
