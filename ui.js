@@ -1,6 +1,6 @@
 import { runReplay } from './engine.js';
 import { phases, warmup } from './telemetry.js';
-import { describeMinute } from './inspector.js';
+import { describeMinute, waterfall } from './inspector.js?v=waterfall';
 import { incidentLog, filterLog, contains, adjacent, bounds, clock } from './scope.js?v=incident-result';
 
 const byId = id => document.getElementById(id);
@@ -122,6 +122,41 @@ function drawChart() {
   }
 }
 
+function drawStages(row) {
+  const panel = byId('phases');
+  const guide = byId('guideStage');
+  const toggle = byId('reference');
+  panel.replaceChildren();
+  const data = waterfall(samples, row);
+  toggle.disabled = !data?.count;
+  if (!data) {
+    guide.textContent = 'No probe. Stage timings are unavailable.';
+    return;
+  }
+  const overlay = data.count && toggle.getAttribute('aria-pressed') === 'true';
+  for (const stage of data.stages) {
+    const line = element('div', '', 'segment');
+    const lane = element('div', '', 'lane');
+    lane.setAttribute('aria-hidden', 'true');
+    function bar(start, duration, type) {
+      const mark = element('i', '', type);
+      mark.style.left = 100 * start / data.span + '%';
+      mark.style.width = 100 * duration / data.span + '%';
+      lane.append(mark);
+    }
+    bar(stage.start, stage.duration, 'actual');
+    if (overlay) bar(stage.origin, stage.median, 'typical');
+    const value = stage.duration + (overlay ? ' / ' + stage.median : '') + ' ms';
+    line.append(element('span', stage.key.toUpperCase()), lane, element('span', value));
+    panel.append(line);
+  }
+  const headroom = replay.cutoff - row.total;
+  const margin = headroom === 0 ? 'At the fixed threshold.' :
+    Math.abs(headroom) + ' ms ' + (headroom > 0 ? 'below' : 'above') + ' the fixed threshold.';
+  guide.textContent = (overlay ? 'Blue / gold: measured / median of ' + data.count +
+    ' regional warmup probes. ' : data.count ? 'Measured durations. ' : 'Collecting warmup probes. ') + margin;
+}
+
 function inspect(minute, center = false) {
   if (center || !windowRange || minute < windowRange.start || minute > windowRange.end) {
     windowRange = bounds(minute, samples.length, zoom);
@@ -146,15 +181,7 @@ function inspect(minute, center = false) {
   byId('probability').textContent = lost ? 'No score' : percent(row.score) + ' score';
   byId('fixed').className = !idle && row.baseline ? 'alert' : '';
   byId('fixed').textContent = idle ? 'Inactive' : row.baseline ? 'Alert' : 'No alert';
-  byId('phases').replaceChildren(...phases.map(key => {
-    const container = element('div', '', 'phase');
-    const bar = document.createElement('progress');
-    bar.max = row.total ?? 1;
-    bar.value = row[key] ?? 0;
-    bar.setAttribute('aria-hidden', 'true');
-    container.append(element('span', key.toUpperCase()), bar, element('span', lost ? 'N/A' : row[key] + ' ms'));
-    return container;
-  }));
+  drawStages(row);
   const truth = row.truth ? row.truth.toUpperCase() + ' delay injected.' : 'No injected delay.';
   let detail = (row.phase || '').toUpperCase() + ' has the highest ratio to its warmup median.';
   if (idle) detail = lost ? 'This missing probe resets both streaks.' : 'Building the regional reference. Alerts are off.';
@@ -293,6 +320,11 @@ cursor.addEventListener('keydown', event => {
     event.preventDefault();
     stepEvent(event.key === '[' ? -1 : 1);
   }
+});
+byId('reference').addEventListener('click', event => {
+  const toggle = event.currentTarget;
+  toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
+  drawStages(samples[cursor.valueAsNumber]);
 });
 byId('previous').addEventListener('click', () => inspect(cursor.valueAsNumber - 1));
 byId('next').addEventListener('click', () => inspect(cursor.valueAsNumber + 1));

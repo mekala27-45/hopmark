@@ -10,6 +10,8 @@ In the Newark replay, HTTP alone took 241 ms. That is more than twice its usual 
 
 Try seed **42** at **65%**. Select the Newark HTTP incident starting at **00:48 UTC**. At 00:50 the model alerts and the fixed rule stays quiet. Next, look at the Singapore DNS delay at 00:39 that the model missed. Move the threshold to see which calls change and export the full replay as CSV.
 
+The request waterfall plots DNS, TCP, TLS and HTTP sequentially. Blue segments are measured durations in the synthetic replay. Gold segments form a reference request from the median of each stage during that region’s first 30 minutes, excluding missing probes. It is a composite, so its total can differ from the median request time. Toggle **Warmup** to hide the reference. The displayed margin compares one request with 330 ms. The rule needs two consecutive qualifying requests to alert.
+
 Use the two alert lanes below the traces to compare active model (ML) and fixed (330) alerts. Drag the cursor or use the left and right arrows. **Zoom 1h** centers a one-hour window near the selected minute. In the incident log, choose **Policies disagree** to find events caught by only one policy. Focus the chart and press **[** or **]** to move through that selection across all regions. The filter leaves scores and exports unchanged.
 
 All traces are synthetic. The dashboard runs locally in the browser. It sends no probes and requires no credentials.
