@@ -79,12 +79,17 @@ aside { padding: 15px 20px 17px; border-left: 1px solid var(--line); background:
 .decision b.alert { color: var(--hot) }
 .decision b.idle { color: var(--soft) }
 #phases { padding: 15px 0; border-block: 1px solid var(--line) }
-.phase { display: grid; grid-template-columns: 40px minmax(0,1fr) 62px; gap: 10px; align-items: center; padding: 6px 0; font: .86rem var(--mono) }
-.phase span:last-child { text-align: right }
-progress { width: 100%; height: 6px; border: 0; background: #2e4056; accent-color: var(--ice) }
-progress::-webkit-progress-bar { background: #2e4056 }
-progress::-webkit-progress-value { background: var(--ice) }
-progress::-moz-progress-bar { background: var(--ice) }
+ .stageHead, .segment { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.stageHead { margin: 12px 0 6px }
+#reference { font-size:.78rem; padding:5px 10px }
+#reference[aria-pressed=true] { color:#ffc473; border-color:#ffc473 }
+.segment { font: .79rem var(--mono); min-height:32px; white-space:nowrap }
+.segment span:first-child { width:4ch }
+.segment span:last-child { width:15ch; text-align:right }
+.lane { flex:1; height:22px; position:relative; background:repeating-linear-gradient(90deg,#31435a 0 1px,transparent 1px 25%) }
+.lane i { position:absolute; height:7px; border-radius:2px; background:#78c6ff; top:2px }
+.lane .typical { top:13px; height:5px; background:#ffc473 }
+#guideStage { margin-top:9px; font-size:.8rem }
 #interpretation { padding-top: 15px; font-size: .88rem }
 #outcome { margin-top: 12px; padding: 9px 12px; background: #10283b; border-inline-start: 3px solid var(--ice) }
 #outcome .meta { color: var(--ice) }
@@ -116,7 +121,7 @@ footer p { margin-top: 8px; max-width: 92ch; font-size: .87rem }
   aside { border-left: 0; border-top: 1px solid var(--line) }
   .metrics { padding: 26px 0 0; border: none }
   #log { padding-right: 0 }
-  #phases { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 28px }
+  #phases { display: block }
   .reading { margin: 8px 0 15px; grid-template-columns: 1fr 1fr; align-items: center }
   #total { text-align: right; font-size: 2rem }
 }
